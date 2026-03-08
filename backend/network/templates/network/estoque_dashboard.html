@@ -1,0 +1,238 @@
+{% extends "network/base.html" %}
+
+{% block title %}Dashboard de Estoque - ImpérioTech{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="text-white mb-0"><i class="fa-solid fa-chart-pie me-2"></i> Dashboard de Ativos e Estoque</h1>
+        <a href="{% url 'estoque_lista' %}" class="btn btn-outline-light btn-sm">
+            <i class="fa-solid fa-warehouse me-1"></i> Ver Banco de Equipamentos
+        </a>
+    </div>
+
+    <div class="card chart-card mb-4">
+        <div class="card-body">
+            <form method="GET" id="dashboard-filter-form" class="d-flex align-items-center gap-3">
+                <label for="localizacao" class="form-label mb-0 fw-bold text-white">Filtrar por Site:</label>
+                <select name="localizacao" id="localizacao" class="form-select w-auto" onchange="this.form.submit()">
+                    <option value="all" {% if localizacao_atual == 'all' %}selected{% endif %}>Todos os Sites</option>
+                    {% for loc in localizacoes %}
+                        <option value="{{ loc.nome }}" {% if localizacao_atual == loc.nome %}selected{% endif %}>{{ loc.nome }}</option>
+                    {% endfor %}
+                </select>
+                <a href="{% url 'estoque_dashboard' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-rotate me-1"></i>Resetar</a>
+            </form>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-6 col-xl-3">
+            <div class="card kpi-card">
+                <div class="card-body text-center">
+                    <h6 class="kpi-title">Total de Equipamentos</h6>
+                    <h3 class="kpi-value">{{ total_geral }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="card kpi-card">
+                <div class="card-body text-center">
+                    <h6 class="kpi-title">Equipamentos Ativos</h6>
+                    <h3 class="kpi-value text-success">{{ total_ativo }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="card kpi-card">
+                <div class="card-body text-center">
+                    <h6 class="kpi-title">Em Estoque</h6>
+                    <h3 class="kpi-value text-info">{{ total_estoque }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="card kpi-card">
+                <div class="card-body text-center">
+                    <h6 class="kpi-title">Em Manutenção</h6>
+                    <h3 class="kpi-value text-warning">{{ total_manutencao }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-xl-5">
+            <div class="card chart-card h-100">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Distribuição Geral (Filtro)</h5>
+                </div>
+                <div class="card-body d-flex align-items-center justify-content-center p-3">
+                    <canvas id="totalDistributionChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-7">
+            <div class="card chart-card h-100">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Ativos por Site (Total Global)</h5>
+                </div>
+                <div class="card-body d-flex align-items-center justify-content-center p-3">
+                    <canvas id="locationDistributionChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-12">
+            <div class="card chart-card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Comparativo por Tipo de Equipamento (Filtro)</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="statusByTypeChart" style="min-height: 400px;"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .chart-card, .kpi-card {
+        background: rgba(3, 8, 28, 0.5); /* Fundo translúcido escuro */
+        border: 1px solid #0ff3; /* Borda ciano sutil */
+        color: #e0e7ff;
+        backdrop-filter: blur(5px);
+    }
+    .card-header {
+        background: transparent;
+        border-bottom: 1px solid rgba(30, 255, 0, 0.2);
+        font-family: 'Orbitron', sans-serif;
+    }
+    .kpi-title {
+        font-family: 'Orbitron', sans-serif;
+        color: #a0b3d6;
+        text-transform: uppercase;
+        font-size: 0.9em;
+        margin-bottom: 0.5rem;
+    }
+    .kpi-value {
+        font-weight: 700;
+        font-size: 2.5rem;
+        text-shadow: 0 0 8px currentColor;
+    }
+    .form-select {
+        background-color: rgba(16, 24, 40, 0.8) !important;
+        border-color: #0ff3 !important;
+        color: #fff !important;
+    }
+</style>
+{% endblock %}
+
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+{{ dist_total_labels|json_script:"dist-total-labels" }}
+{{ dist_total_data|json_script:"dist-total-data" }}
+{{ bar_labels|json_script:"bar-labels" }}
+{{ bar_datasets|json_script:"bar-datasets" }}
+{{ loc_labels|json_script:"loc-labels" }}
+{{ loc_data|json_script:"loc-data" }}
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // --- Configurações Globais do Chart.js para o tema ImpérioTech ---
+        Chart.defaults.color = '#e0e7ff'; // Cor do texto dos gráficos
+        Chart.defaults.borderColor = 'rgba(0, 255, 255, 0.2)'; // Cor das linhas de grade
+
+        const getChartData = (id) => JSON.parse(document.getElementById(id).textContent);
+        
+        // Paleta de cores alinhada com o tema
+        const themeColors = {
+            green: '#00e676',
+            blue: '#00aaff',
+            yellow: '#fff700',
+            red: '#ff1744',
+            purple: '#7500fc',
+            orange: '#ff9100',
+            cyan: '#00f3ff'
+        };
+
+        // 1. Gráfico de Distribuição Geral (Pizza)
+        const totalDistCtx = document.getElementById('totalDistributionChart');
+        if (totalDistCtx) {
+            new Chart(totalDistCtx, {
+                type: 'pie',
+                data: {
+                    labels: getChartData('dist-total-labels'),
+                    datasets: [{
+                        label: 'Total de Equipamentos',
+                        data: getChartData('dist-total-data'),
+                        backgroundColor: [themeColors.green, themeColors.blue, themeColors.yellow, themeColors.red],
+                        borderColor: 'rgba(3, 8, 28, 0.8)', // Cor de fundo do card
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { padding: 20 } } }
+                }
+            });
+        }
+
+        // 2. Gráfico de Distribuição por Site (Donut)
+        const locationDistCtx = document.getElementById('locationDistributionChart');
+        if (locationDistCtx) {
+            new Chart(locationDistCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: getChartData('loc-labels'),
+                    datasets: [{
+                        label: 'Equipamentos Ativos',
+                        data: getChartData('loc-data'),
+                        backgroundColor: [themeColors.purple, themeColors.orange, themeColors.cyan],
+                        borderColor: 'rgba(3, 8, 28, 0.8)',
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { padding: 20 } } }
+                }
+            });
+        }
+
+        // 3. Gráfico Comparativo por Tipo (Barras Horizontais)
+        const statusByTypeCtx = document.getElementById('statusByTypeChart');
+        if (statusByTypeCtx) {
+            const barDatasets = getChartData('bar-datasets');
+            new Chart(statusByTypeCtx, {
+                type: 'bar',
+                data: {
+                    labels: getChartData('bar-labels'),
+                    datasets: [
+                        { label: 'Em Uso', data: barDatasets['Em Uso'], backgroundColor: themeColors.green },
+                        { label: 'Em Estoque', data: barDatasets['Em Estoque'], backgroundColor: themeColors.blue },
+                        { label: 'Manutenção', data: barDatasets['Manutenção'], backgroundColor: themeColors.yellow },
+                        { label: 'Descartado', data: barDatasets['Descartado'], backgroundColor: themeColors.red }
+                    ]
+                },
+                options: {
+                    indexAxis: 'y', // Barras Horizontais
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'top' } },
+                    scales: { 
+                        x: { stacked: true, grid: { color: 'rgba(0, 255, 255, 0.1)' } }, 
+                        y: { stacked: true, grid: { display: false } } 
+                    }
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

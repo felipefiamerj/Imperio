@@ -1,0 +1,165 @@
+{% extends "network/base.html" %}
+
+{% block title %}Chat Privado - {{ outro_usuario.username }}{% endblock %}
+
+{% block content %}
+<div class="d-flex" style="height: 100vh;">
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div class="crown-icon"><i class="fa-solid fa-crown"></i></div>
+            <h2>ImpérioTech</h2>
+        </div>
+
+        <ul>
+            <li><a href="{% url 'equipment_list' %}"><i class="fa-solid fa-gauge-high"></i> Sites</a></li>
+            <li><a href="{% url 'estoque_lista' %}"><i class="fa-solid fa-warehouse"></i> Banco de Equipamentos</a></li>
+            <li><a href="{% url 'lista_chamados' %}"><i class="fa-solid fa-ticket"></i> Painel de Chamados</a></li>
+            <li><a href="{% url 'dashboard' %}"><i class="fa-solid fa-chart-line"></i> Dashboard</a></li>
+            <li><a href="{% url 'lista_usuarios_chat' %}"><i class="fa-solid fa-comments"></i> Chat</a></li>
+            <li>
+                <a href="/" class="back-button"><i class="fa-solid fa-arrow-left"></i> Voltar</a>
+                <a href="https://grafana.globoi.com/d/NfTsjl_Wk/cod-telao-operacao-netopstvg-gsat?orgId=1&refresh=1m&from=1758887158474&to=1758897958474" target="_blank">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Monitoramento (Grafana)
+                </a>
+            </li>
+        </ul>
+
+        <div class="mt-auto">   
+            </a>
+        </div>
+    </div>
+
+    <!-- Área principal do chat -->
+    <div class="chat flex-grow-1 d-flex flex-column" style="background-color: #fefeff;">
+
+        <!-- Cabeçalho -->
+        <div class="border-bottom p-3 bg-white shadow-sm">
+            <h5 class="mb-0 text-dark">{{ outro_usuario.username }}</h5>
+        </div>
+
+        <!-- Mensagens -->
+        <div id="chat-messages" class="flex-grow-1 overflow-auto p-4" style="background: #5f6a78;">
+            {% for mensagem in mensagens %}
+                <div class="mb-3">
+                    <div class="fw-bold small text-muted">{{ mensagem.autor.username }}</div>
+                    <div class="p-3 rounded-4" 
+                         style="background: #f7f7f7; color: #000; max-width: 80%; box-shadow: 0 1px 3px rgba(145, 24, 24, 0.1);">
+                        {{ mensagem.texto }}
+                    </div>
+                </div>
+            {% empty %}
+                <div class="text-center text-muted mt-5">
+                    Nenhuma mensagem ainda. Comece a conversar!
+                </div>
+            {% endfor %}
+        </div>
+
+        <!-- Input + Botão -->
+        <div class="p-3 border-top bg-white d-flex justify-content-center gap-2 align-items-center" style="box-shadow: 0 -2px 10px rgba(0,0,0,0.05);">
+            <input id="chat-message-input" 
+                   class="form-control rounded-pill" 
+                   placeholder="Digite sua mensagem..." 
+                   autocomplete="off"
+                   style="width: 65%; max-width: 1000px; height: 40px; font-size: 16px; padding: 20px 20px; border: 1px solid #ddd;">
+
+            <button id="chat-message-submit" 
+                    class="btn btn-primary rounded-pill px-4" 
+                    style="height: 50px; font-size: 16px; font-weight: 500;">
+                <i class="bi bi-send-fill me-1"></i> Enviar
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Bootstrap Icons (corrigido: era um link CSS, não script) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.min.css">
+
+<script>
+(function() {
+    const roomName = "{{ room_name|escapejs }}";
+    let chatSocket = null;
+
+    function connectWebSocket() {
+        const protocol = window.location.protocol === "https:" ? "wss://" : "ws://";
+        const wsUrl = protocol + window.location.host + "/ws/chat/" + roomName + "/";
+
+        chatSocket = new WebSocket(wsUrl);
+
+        chatSocket.onopen = function(e) {
+            console.log("✅ WebSocket conectado à sala:", roomName);
+            // Opcional: enviar mensagem de "entrou na sala"
+        };
+
+        chatSocket.onmessage = function(e) {
+            const data = JSON.parse(e.data);
+            const msgContainer = document.getElementById("chat-messages");
+
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'mb-3';
+            msgDiv.innerHTML = `
+                <div class="fw-bold small text-muted">${escapeHtml(data.author)}</div>
+                <div class="p-3 rounded-4" style="background:#ffffff; color:#000; max-width:80%; box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+                    ${escapeHtml(data.message)}
+                </div>
+            `;
+
+            msgContainer.appendChild(msgDiv);
+            msgContainer.scrollTop = msgContainer.scrollHeight;
+        };
+
+        chatSocket.onclose = function(e) {
+            console.log("❌ Conexão WebSocket fechada. Tentando reconectar em 3s...");
+            setTimeout(connectWebSocket, 3000); // Reconexão automática
+        };
+
+        chatSocket.onerror = function(e) {
+            console.error("🚨 Erro no WebSocket:", e);
+        };
+    }
+
+    function escapeHtml(text) {
+        const map = {
+            '&': '&amp;',
+            '<': '<',
+            '>': '>',
+            '"': '&quot;',
+            "'": '&#039;'
+        };
+        return String(text).replace(/[&<>"']/g, function(m) { return map[m]; });
+    }
+
+    function sendMessage() {
+        const input = document.getElementById("chat-message-input");
+        const message = input.value.trim();
+
+        if (!message) return;
+
+        if (chatSocket && chatSocket.readyState === WebSocket.OPEN) {
+            chatSocket.send(JSON.stringify({ message: message }));
+            input.value = "";
+        } else {
+            alert("Conexão com o chat indisponível. Aguarde a reconexão.");
+            console.warn("Tentativa de envio com WebSocket fechado ou fechando.");
+        }
+    }
+
+    // Iniciar conexão
+    connectWebSocket();
+
+    // Eventos
+    document.getElementById("chat-message-submit").onclick = sendMessage;
+
+    document.getElementById("chat-message-input").addEventListener("keypress", function(e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        }
+    });
+
+})();
+</script>
+{% endblock %}

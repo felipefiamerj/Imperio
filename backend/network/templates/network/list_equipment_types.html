@@ -1,0 +1,100 @@
+{% extends "network/base.html" %}
+
+{% block title %}Equipamentos em {{ location_name }} - ImpérioTech{% endblock %}
+
+{% block content %}
+
+<form method="post" enctype="multipart/form-data" class="mb-3">
+  {% csrf_token %}
+
+  <div class="input-group">
+    <input type="file" name="arquivo" accept=".csv" class="form-control" required>
+    <button type="submit" class="btn btn-success">
+      📤 Importar CSV neste local
+    </button>
+  </div>
+</form>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2>📦 Equipamentos em {{ location_name }}</h2>
+
+  <a href="{% url 'upload_csv_por_local' local_id %}" class="btn btn-outline-primary">
+    📥 Gerenciar CSV deste local
+  </a>
+</div>
+
+{% if has_csv and last_csv %}
+    <a href="{% url 'upload_csv_por_local' local_id %}" class="btn btn-outline-primary">
+        📥 Gerenciar CSV deste local
+    </a>
+
+    {% if has_csv %}
+<a href="{% url 'criar_grupo_por_csv' local.id %}"
+   class="btn btn-success">
+   Criar grupo baseado no CSV
+</a>
+{% endif %}
+{% else %}
+    <p class="text-muted">
+        Nenhum CSV enviado ainda para este local.
+    </p>
+
+    <a href="{% url 'upload_csv_por_local' local_id %}" class="btn btn-outline-primary">
+        📤 Enviar CSV para este local
+    </a>
+{% endif %}
+
+<div class="container-fluid bg-white p-4 rounded-3 shadow-sm">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 text-dark m-0">
+            <i class="fa-solid fa-network-wired me-2"></i>
+            Equipamentos em <span class="text-primary">{{ location_name }}</span>
+        </h1>
+        <a href="{% url 'equipment_list' %}" class="btn btn-outline-secondary">
+            <i class="fa-solid fa-arrow-left me-2"></i> Voltar para Localizações
+        </a>
+    </div>
+
+    <div class="row">
+        {# We're now looping over the correct variable, 'equipment_type_info' #}
+        {% for info in equipment_type_info %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100">
+                <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+                    {{ info.name|capfirst }}
+                    {% if info.subgroups %}
+                        <a href="{% url 'equipment_group_list' location_name=location_name group_name=info.name %}" class="btn btn-sm btn-outline-secondary">Ver Todos</a>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    {# Now we check if subgroups exist #}
+                    {% if info.subgroups %}
+                        <p class="card-text small text-muted">Selecione um subgrupo para visualizar:</p>
+                        <div class="list-group">
+                            {% for subgroup in info.subgroups %}
+                                {# The links now point to the correct subgroup URL #}
+                                <a href="{% url 'equipment_subgroup_list' location_name=location_name group_name=info.name subgroup_name=subgroup.grupo %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                                    {{ subgroup.grupo|default:"Geral" }}
+                                    <span class="badge bg-primary rounded-pill">{{ subgroup.count }}</span>
+                                </a>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="card-text">Visualizar todos os equipamentos deste tipo.</p>
+                        <a href="{% url 'equipment_group_list' location_name=location_name group_name=info.name %}" class="btn btn-primary mt-2">
+                            Ver Lista Completa
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center p-5">
+            <i class="fa-solid fa-circle-exclamation fa-3x text-warning mb-3"></i>
+            <h5 class="text-muted">Nenhum Tipo de Equipamento Encontrado para esta localização.</h5>
+            <p class="text-muted">Verifique se os dados foram importados corretamente.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

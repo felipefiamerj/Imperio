@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>🗑️ Excluir CSV</h3>
+
+<p>Tem certeza que deseja excluir o arquivo:</p>
+<b>{{ csv.arquivo.name }}</b>
+
+<form method="post">
+  {% csrf_token %}
+  <button class="btn btn-danger">Confirmar exclusão</button>
+  <a href="{% url 'upload_csv_por_local' csv.localizacao.id %}" class="btn btn-secondary">
+    Cancelar
+  </a>
+</form>
+{% endblock %}

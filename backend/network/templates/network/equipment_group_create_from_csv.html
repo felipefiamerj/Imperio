@@ -1,0 +1,38 @@
+{% extends "network/base.html" %}
+
+{% block content %}
+<h3>Criar grupo a partir de CSV — {{ local.nome }}</h3>
+
+<form method="post">
+    {% csrf_token %}
+
+    <div class="mb-3">
+        <label class="form-label">Nome do grupo</label>
+        <input 
+            type="text" 
+            name="nome_grupo" 
+            class="form-control" 
+            required 
+            placeholder="Ex: Backbone RJ, Core Datacenter, Acesso Andar 2"
+        >
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Selecione os CSVs</label>
+        <select name="csv_ids" class="form-select" multiple required size="6">
+            {% for csv in csvs %}
+                <option value="{{ csv.id }}">
+                    {{ csv.nome_exibicao|default:csv.arquivo.name }}
+                </option>
+            {% empty %}
+                <option disabled>Nenhum CSV disponível</option>
+            {% endfor %}
+        </select>
+        <small class="text-muted">Segure CTRL para selecionar vários CSVs</small>
+    </div>
+
+    <button type="submit" class="btn btn-success">
+        🚀 Importar CSV(s) para este grupo
+    </button>
+</form>
+{% endblock %}

@@ -1,0 +1,114 @@
+{% extends "network/base.html" %}
+
+{% block title %}Detalhes do Chamado #{{ chamado.id }} - ImpérioTech{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+    <!-- Mensagens de Sucesso -->
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="row g-4">
+        <!-- Coluna Esquerda: Histórico de Atualizações -->
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="fa-solid fa-history me-2"></i>Histórico de Anotações</h4>
+                </div>
+                <div class="card-body">
+                    {% for atualizacao in atualizacoes %}
+                        <div class="d-flex mb-3">
+                            <div class="flex-shrink-0 me-3">
+                                <i class="fa-solid fa-user-circle fa-2x text-secondary"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <div class="fw-bold">{{ atualizacao.autor.username }}</div>
+                                <small class="text-muted">{{ atualizacao.data_atualizacao|date:"d/m/Y H:i" }}</small>
+                                <div class="mt-2 p-3 bg-light border rounded">
+                                    {{ atualizacao.texto|linebreaks }}
+                                </div>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <p class="text-center">Nenhuma anotação de trabalho foi adicionada a este chamado ainda.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Formulário para Nova Atualização -->
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="fa-solid fa-edit me-2"></i>Gerir Chamado</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="{{ form_update.status.id_for_label }}" class="form-label">{{ form_update.status.label }}</label>
+                            {{ form_update.status }}
+                        </div>
+                        <div class="mb-3">
+                            <label for="{{ form_update.prioridade.id_for_label }}" class="form-label">{{ form_update.prioridade.label }}</label>
+                            {{ form_update.prioridade }}
+                        </div>
+                        <div class="mb-3">
+                            <label for="{{ form_update.atribuido_a.id_for_label }}" class="form-label">{{ form_update.atribuido_a.label }}</label>
+                            {{ form_update.atribuido_a }}
+                        </div>
+                        <hr>
+                        <div class="mb-3">
+                            <label for="{{ form_update.equipamento_antigo.id_for_label }}" class="form-label fw-bold">{{ form_update.equipamento_antigo.label }}</label>
+                            {{ form_update.equipamento_antigo }}
+                            <small class="form-text text-muted">{{ form_update.equipamento_antigo.help_text }}</small>
+                        </div>
+                        <div class="mb-3">
+                            <label for="{{ form_update.equipamento_novo.id_for_label }}" class="form-label fw-bold">{{ form_update.equipamento_novo.label }}</label>
+                            {{ form_update.equipamento_novo }}
+                            <small class="form-text text-muted">{{ form_update.equipamento_novo.help_text }}</small>
+                        </div>
+                        <hr>
+                        <div class="mb-3">
+                            <label for="{{ form_update.solucao_aplicada.id_for_label }}" class="form-label">{{ form_update.solucao_aplicada.label }}</label>
+                            {{ form_update.solucao_aplicada }}
+                        </div>
+                        <button type="submit" name="submit_update" class="btn btn-primary mt-2 w-100">
+                            <i class="fa-solid fa-save me-2"></i>Atualizar Chamado
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Coluna Direita: Detalhes do Chamado -->
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">Detalhes</h4>
+                    <a href="{% url 'lista_chamados' %}" class="btn btn-sm btn-secondary">
+                        <i class="fa-solid fa-arrow-left me-2"></i>Voltar
+                    </a>
+                </div>
+                <div class="card-body">
+                    <h5>{{ chamado.titulo }}</h5>
+                    <hr>
+                    <p><strong>Solicitante:</strong> {{ chamado.solicitante.username }}</p>
+                    <p><strong>Data de Abertura:</strong> {{ chamado.data_abertura|date:"d/m/Y H:i" }}</p>
+                    <p><strong>Categoria:</strong> {{ chamado.get_categoria_display }}</p>
+                    <p><strong>ID Externo:</strong> {{ chamado.id_chamado_externo|default:"N/A" }}</p>
+                    <p><strong>Equipamento Associado:</strong> {{ chamado.equipamento_associado|default:"Nenhum" }}</p>
+                    <hr>
+                    <h5>Descrição Completa</h5>
+                    <p>{{ chamado.descricao|linebreaks }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

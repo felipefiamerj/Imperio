@@ -1,0 +1,27 @@
+{% extends "network/base.html" %}
+
+{% block title %}Adicionar {{ model_name }} ao Estoque - ImpérioTech{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="mb-0">Adicionar {{ model_name }} ao Estoque</h3>
+        </div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <div class="d-flex justify-content-between mt-4">
+                    <button type="submit" class="btn btn-success">
+                        <i class="fa fa-save me-2"></i>Salvar
+                    </button>
+                    <a href="{% url 'estoque_lista' %}" class="btn btn-secondary">
+                        <i class="fa fa-times me-2"></i>Cancelar
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

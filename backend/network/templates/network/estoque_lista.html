@@ -1,0 +1,172 @@
+{% extends "network/base.html" %}
+
+{% block title %}Banco de Equipamentos - ImpérioTech{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+    <!-- Título e Ações -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="fa-solid fa-warehouse me-2"></i> Banco de Equipamentos</h1>
+        <div class="d-flex gap-2">
+            <a href="{% url 'estoque_dashboard' %}" class="btn btn-outline-primary btn-sm">
+                <i class="fa-solid fa-chart-pie me-1"></i> Dashboard
+            </a>
+            {% if user.is_authenticated and user.userprofile and user.userprofile.aprovado %}
+                <a href="{% url 'relatorio_movimentacao' %}" class="btn btn-outline-secondary btn-sm">
+                    <i class="fa-solid fa-file-lines me-1"></i> Relatório
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+
+    <!-- Filtros -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-4">
+                    <label for="q" class="form-label">Buscar (Hostname, Modelo, Serial)</label>
+                    <input type="text" class="form-control" id="q" name="q" value="{{ query }}">
+                </div>
+                <div class="col-md-3">
+                    <label for="tipo" class="form-label">Tipo de Equipamento</label>
+                    <select class="form-select" id="tipo" name="tipo">
+                        <option value="">Todos os tipos</option>
+                        {% for tipo in tipos_unicos %}
+                            <option value="{{ tipo }}" {% if tipo_filtro == tipo %}selected{% endif %}>{{ tipo|capfirst }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="modelo" class="form-label">Modelo</label>
+                    <input type="text" class="form-control" id="modelo" name="modelo" value="{{ modelo_filtro }}" placeholder="Ex: Cisco 2960">
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fa-solid fa-filter me-1"></i> Filtrar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Resultados -->
+    {% if equipamentos_estoque %}
+        <div class="row">
+            {% for item in equipamentos_estoque %}
+                <div class="col-md-6 col-lg-4 mb-3">
+                    <div class="card h-100">
+                        <div class="card-header bg-info text-white">
+                            <strong>{{ item.tipo|capfirst }}</strong>
+                        </div>
+                        <div class="card-body">
+                            <p><strong>Hostname:</strong> {{ item.objeto.hostname|default:"N/A" }}</p>
+                            <p><strong>Modelo:</strong> {{ item.objeto.modelo|default:"N/A" }}</p>
+                            <p><strong>Serial:</strong> {{ item.objeto.serial_number|default:"N/A" }}</p>
+                            <p><strong>Status:</strong> 
+                                <span class="badge 
+                                    {% if item.objeto.status == 'em_uso' %} bg-success
+                                    {% elif item.objeto.status == 'em_manutencao' %} bg-warning
+                                    {% else %} bg-secondary
+                                    {% endif %}">
+                                    {{ item.objeto.get_status_display }}
+                                </span>
+                            </p>
+
+                            {% if user.is_authenticated and user.userprofile and user.userprofile.aprovado %}
+                                <div class="mt-3 d-flex gap-2">
+                                    <a href="{% url 'equipment_edit' 'Estoque' item.tipo item.objeto.id %}" class="btn btn-sm btn-warning">
+                                        <i class="fa fa-edit"></i> Editar
+                                    </a>
+                                    <button 
+                                        class="btn btn-sm btn-success" 
+                                        data-equip-id="{{ item.objeto.id }}"
+                                        data-tipo="{{ item.tipo }}"
+                                        onclick="moverParaUso(this)">
+                                        <i class="fa fa-arrow-right"></i> Mover para Uso
+                                    </button>
+                                    <button 
+                                        class="btn btn-sm btn-danger" 
+                                        data-equip-id="{{ item.objeto.id }}"
+                                        data-tipo="{{ item.tipo }}"
+                                        onclick="excluirEquipamento(this)">
+                                        <i class="fa fa-trash"></i> Excluir
+                                    </button>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="text-center p-5">
+            <i class="fa-solid fa-box-open fa-3x text-muted mb-3"></i>
+            <h4>Nenhum equipamento encontrado</h4>
+            <p class="text-muted">Tente ajustar os filtros ou adicionar novos equipamentos ao estoque.</p>
+        </div>
+    {% endif %}
+
+    <!-- Adicionar Equipamentos -->
+    <div class="d-flex gap-2 mb-3">
+        {% for tipo in todos_tipos %}
+            <a href="{% url 'adicionar_equipamento_estoque' tipo=tipo %}" class="btn btn-success btn-sm">
+                <i class="fa-solid fa-plus me-1"></i> {{ tipo|capfirst }}
+            </a>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Scripts -->
+<script>
+function moverParaUso(button) {
+    const equipId = button.dataset.equipId;
+    const tipo = button.dataset.tipo;
+
+    if (confirm('Deseja mover este equipamento para "Em Uso"?')) {
+        fetch(`/estoque/mover-para-uso/${tipo}/${equipId}/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Erro: ' + data.error);
+            }
+        })
+        .catch(() => alert('Erro na comunicação com o servidor.'));
+    }
+}
+
+function excluirEquipamento(button) {
+    const equipId = button.dataset.equipId;
+    const tipo = button.dataset.tipo;
+
+    if (confirm('Tem certeza que deseja excluir este equipamento?')) {
+        fetch(`/estoque/excluir/${tipo}/${equipId}/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Erro: ' + data.error);
+            }
+        })
+        .catch(() => alert('Erro na comunicação com o servidor.'));
+    }
+}
+</script>
+{% endblock %}

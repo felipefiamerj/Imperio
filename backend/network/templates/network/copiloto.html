@@ -1,0 +1,91 @@
+{% extends "network/base.html" %}
+
+{% block title %}Copiloto de IA - ImpérioTech{% endblock %}
+
+{% block content %}
+<div class="container-fluid d-flex flex-column" style="height: 80vh;">
+    <div class="card flex-grow-1 shadow-sm mb-3">
+        <div class="card-header bg-dark text-white">
+            <h4 class="mb-0"><i class="fa-solid fa-brain me-2"></i> Copiloto de IA (Pergunte à sua Rede)</h4>
+        </div>
+        
+        <div class="card-body overflow-auto" id="copiloto-messages">
+            <p class="text-center text-muted mt-3">
+                Olá, {{ user.username }}. Sou o seu Copiloto de IA. <br>
+                Pergunte sobre chamados, inventário ou estatísticas da rede em linguagem natural.
+            </p>
+            </div>
+        
+        <div class="card-footer bg-light">
+            <div class="input-group">
+                <input type="text" id="copiloto-input" class="form-control" placeholder="Ex: Qual é a prioridade dos chamados em aberto?" autocomplete="off">
+                <button class="btn btn-success" id="copiloto-submit">
+                    <i class="fa-solid fa-paper-plane me-1"></i> Enviar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const messageContainer = document.getElementById('copiloto-messages');
+        const input = document.getElementById('copiloto-input');
+        const submitButton = document.getElementById('copiloto-submit');
+
+        // FUNÇÃO DE SCROLL PROTEGIDA (RESOLVE O TYPEERROR)
+        function scrollToBottom() {
+            if (messageContainer) { 
+                messageContainer.scrollTop = messageContainer.scrollHeight;
+            }
+        }
+        
+        // Conexão WebSocket
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        // A rota que o routing.py espera: /ws/copiloto/
+        const copilotoSocket = new WebSocket(
+            protocol + '//' + window.location.host + '/ws/copiloto/' 
+        );
+
+        scrollToBottom(); // Faz scroll inicial
+
+        copilotoSocket.onmessage = function(e) {
+            const data = JSON.parse(e.data);
+            const responseText = data.response;
+
+            messageContainer.innerHTML += `<div class="text-start mb-2"><div class="p-2 border rounded bg-light" style="display: inline-block; max-width: 70%;"><i class="fa-solid fa-robot me-1 text-success"></i> <strong>Copiloto:</strong> ${responseText}</div></div>`;
+            
+            scrollToBottom();
+        };
+
+        copilotoSocket.onclose = function(e) {
+            console.error('Copiloto socket fechado inesperadamente');
+        };
+
+        function sendMessage() {
+            const message = input.value.trim();
+            if (message === '') return;
+
+            // 1. Mostrar a pergunta do usuário
+            messageContainer.innerHTML += `<div class="text-end mb-2"><div class="p-2 border rounded bg-primary text-white" style="display: inline-block; max-width: 70%;"><strong>Você:</strong> ${message}</div></div>`;
+            
+            // 2. Enviar a pergunta para o CopilotoConsumer
+            copilotoSocket.send(JSON.stringify({
+                'question': message
+            }));
+
+            input.value = '';
+            scrollToBottom();
+        }
+
+        submitButton.onclick = sendMessage;
+        input.onkeyup = function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        };
+    });
+</script>
+{% endblock %}

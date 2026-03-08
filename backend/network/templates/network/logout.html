@@ -1,0 +1,17 @@
+{% extends "network/base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h2 class="card-title">Você saiu com sucesso.</h2>
+                    <p class="card-text">Obrigado por usar o ImpérioTech. Pode voltar a entrar a qualquer momento.</p>
+                    <a href="{% url 'login' %}" class="btn btn-primary mt-3">Fazer login novamente</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock content %}

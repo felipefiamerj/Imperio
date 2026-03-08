@@ -1,0 +1,12 @@
+WAN_FW,RACK ,SALA,HOST_NAME ,MODELO,PORTAS,SERIAL,PATRIMÔNIO,ANDAR
+,RACK 2 - UR 40,Data Center (Central Técnica),GSAT-ASR-01,cisco ASR1001-X (1NG) processor,,FXS1916Q0ZM,,BLOCO 5 -  TÉRREO
+,Rack AA8 - UR 41,Data Center Novo,GSAT-ASR-02,cisco ASR1001-X (1NG) processor,,FXS2145Q14T,,BLOCO 5 -  TÉRREO
+,Rack AA8 - UR 40,Data Center Novo,MPLS-ION-01,DELL S4248FB-ON,,1GBC9Z2,,BLOCO 5 -  TÉRREO
+,Rack 26 - UR 22,Data Center (Central Técnica),MPLS-ION-02,DELL S4248FB-ON,,1G6D9Z2,,BLOCO 5 -  TÉRREO
+,Rack 1 - UR 43,Data Center (Central Técnica),RT_GSAT_x_SAP,JUNIPER srx550,,AL2515AK0188,,BLOCO 5 -  TÉRREO
+,Rack 24 - UR 39,Data Center (Central Técnica),WLCCRJ-5520-01,AIR-CT5520-K9,,FCH2211V071,,BLOCO 5 -  TÉRREO
+,Rack 24 - UR 38,Data Center (Central Técnica),WLCCRJ-5520-01,AIR-CT5520-K9,,,,BLOCO 5 -  TÉRREO
+,Rack 11 - UR 27-29,Data Center (Central Técnica),rjutmbor01,FORTIGATE 3700D,,FGT37D4Q17800268,,BLOCO 5 -  TÉRREO
+,Rack 11 - UR 24-26,Data Center (Central Técnica),rjutmbor02,FORTIGATE 3700D,,FGT37D4Q17800268,,BLOCO 5 -  TÉRREO
+,Rack 26 - UR 26-28,Data Center (Central Técnica),FW-ION-01,PA-5250,,13101002004,,BLOCO 5 -  TÉRREO
+,Rack 25 - UR 26-28,Data Center (Central Técnica),FW-ION-02,PA-5250,,13101007181,,BLOCO 5 -  TÉRREO

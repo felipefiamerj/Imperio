@@ -1,0 +1,23 @@
+{% extends "network/base.html" %}
+
+{% block content %}
+<h3>📥 Upload de CSV — {{ local.nome }}</h3>
+
+<form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    <div class="mb-3">
+        <label class="form-label">Arquivo CSV</label>
+        <input type="file" name="arquivo" class="form-control" accept=".csv" required>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Nome de exibição (opcional)</label>
+        <input type="text" name="nome_exibicao" class="form-control" placeholder="Ex: Switches SP - Março">
+    </div>
+
+    <button type="submit" class="btn btn-primary">
+        📤 Enviar CSV
+    </button>
+</form>
+{% endblock %}

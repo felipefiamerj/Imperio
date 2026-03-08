@@ -1,0 +1,98 @@
+{% extends "network/base.html" %}
+
+{% block title %}Detalhes do {{ equipment|default:"Equipamento" }} - ImpérioTech{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 text-dark m-0">
+            <i class="fa-solid fa-info-circle me-2"></i>
+            Detalhes do {{ item_type|capfirst }}
+        </h1>
+        <div class="d-flex gap-2">
+            {% if user.userprofile.aprovado %}
+                <a href="{% url 'equipment_edit' location_name=equipment.localizacao.nome group_name=item_type item_id=equipment.id %}" 
+                   class="btn btn-warning btn-sm">
+                    <i class="fa fa-edit me-1"></i> Editar
+                </a>
+                <a href="{% url 'equipment_delete' location_name=equipment.localizacao.nome group_name=item_type item_id=equipment.id %}" 
+                   class="btn btn-danger btn-sm">
+                    <i class="fa fa-trash me-1"></i> Excluir
+                </a>
+            {% endif %}
+            <a href="javascript:history.back()" class="btn btn-outline-secondary btn-sm">
+                <i class="fa-solid fa-arrow-left me-1"></i> Voltar
+            </a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <p><strong>Localização:</strong> {{ equipment.localizacao.nome|default:"N/A" }}</p>
+            
+            {% if item_type == 'accesspoint' %}
+                <p><strong>Hostname:</strong> {{ equipment.hostname|default:"N/A" }}</p>
+                <p><strong>Modelo:</strong> {{ equipment.modelo|default:"N/A" }}</p>
+                <p><strong>IP:</strong> {{ equipment.ip|default:"N/A" }}</p>
+                <p><strong>Sala Técnica:</strong> {{ equipment.sala_tecnica|default:"N/A" }}</p>
+                <p><strong>Interface:</strong> {{ equipment.interface|default:"N/A" }}</p>
+            {% elif item_type == 'switches' %}
+                <p><strong>Hostname:</strong> {{ equipment.hostname|default:"N/A" }}</p>
+                <p><strong>Name:</strong> {{ equipment.name|default:"N/A" }}</p>
+                <p><strong>Modelo:</strong> {{ equipment.modelo|default:"N/A" }}</p>
+                <p><strong>Serial Number:</strong> {{ equipment.serial_number|default:"N/A" }}</p>
+                <p><strong>IP:</strong> {{ equipment.ip|default:"N/A" }}</p>
+                <p><strong>Sala Técnica:</strong> {{ equipment.sala_tecnica|default:"N/A" }}</p>
+                <p><strong>Rack:</strong> {{ equipment.rack|default:"N/A" }}</p>
+                <p><strong>Grupo:</strong> {{ equipment.grupo|default:"N/A" }}</p>
+                <p><strong>IOS:</strong> {{ equipment.ios|default:"N/A" }}</p>
+            {% elif item_type == 'aci' %}
+                <p><strong>Hostname:</strong> {{ equipment.hostname|default:"N/A" }}</p>
+                <p><strong>Modelo:</strong> {{ equipment.modelo|default:"N/A" }}</p>
+                <p><strong>IP:</strong> {{ equipment.ip|default:"N/A" }}</p>
+                <p><strong>Serial Number:</strong> {{ equipment.serial_number|default:"N/A" }}</p>
+                <p><strong>Sala Técnica:</strong> {{ equipment.sala_tecnica|default:"N/A" }}</p>
+                <p><strong>Rack:</strong> {{ equipment.rack|default:"N/A" }}</p>
+            {% elif item_type == 'arista' %}
+                <p><strong>Hostname:</strong> {{ equipment.hostname|default:"N/A" }}</p>
+                <p><strong>Modelo:</strong> {{ equipment.modelo|default:"N/A" }}</p>
+                <p><strong>IP:</strong> {{ equipment.ip|default:"N/A" }}</p>
+                <p><strong>Serial Number:</strong> {{ equipment.serial_number|default:"N/A" }}</p>
+                <p><strong>Sala Técnica:</strong> {{ equipment.sala_tecnica|default:"N/A" }}</p>
+                <p><strong>Rack:</strong> {{ equipment.rack|default:"N/A" }}</p>
+            {% elif item_type == 'corporativo' %}
+                <p><strong>Hostname:</strong> {{ equipment.hostname|default:"N/A" }}</p>
+                <p><strong>Modelo:</strong> {{ equipment.modelo|default:"N/A" }}</p>
+                <p><strong>IP:</strong> {{ equipment.ip|default:"N/A" }}</p>
+                <p><strong>Serial Number:</strong> {{ equipment.serial_number|default:"N/A" }}</p>
+                <p><strong>Sala Técnica:</strong> {{ equipment.sala_tecnica|default:"N/A" }}</p>
+                <p><strong>Rack:</strong> {{ equipment.rack|default:"N/A" }}</p>
+                <p><strong>IOS:</strong> {{ equipment.ios|default:"N/A" }}</p>
+            {% elif item_type == 'engenharia' %}
+                <p><strong>Hostname:</strong> {{ equipment.hostname|default:"N/A" }}</p>
+                <p><strong>Modelo:</strong> {{ equipment.modelo|default:"N/A" }}</p>
+                <p><strong>IP:</strong> {{ equipment.ip|default:"N/A" }}</p>
+                <p><strong>Serial Number:</strong> {{ equipment.serial_number|default:"N/A" }}</p>
+                <p><strong>Sala Técnica:</strong> {{ equipment.sala_tecnica|default:"N/A" }}</p>
+                <p><strong>Rack:</strong> {{ equipment.rack|default:"N/A" }}</p>
+                <p><strong>IOS:</strong> {{ equipment.ios|default:"N/A" }}</p>
+            {% elif item_type == 'seguranca' %}
+                <p><strong>Hostname:</strong> {{ equipment.hostname|default:"N/A" }}</p>
+                <p><strong>Modelo:</strong> {{ equipment.modelo|default:"N/A" }}</p>
+                <p><strong>IP:</strong> {{ equipment.ip|default:"N/A" }}</p>
+                <p><strong>Serial Number:</strong> {{ equipment.serial_number|default:"N/A" }}</p>
+                <p><strong>Sala Técnica:</strong> {{ equipment.sala_tecnica|default:"N/A" }}</p>
+                <p><strong>Rack:</strong> {{ equipment.rack|default:"N/A" }}</p>
+                <p><strong>Observações:</strong> {{ equipment.obs|default:"N/A" }}</p>
+            {% else %}
+                <p><strong>Hostname:</strong> {{ equipment.hostname|default:"N/A" }}</p>
+                <p><strong>Modelo:</strong> {{ equipment.modelo|default:"N/A" }}</p>
+                <p><strong>IP:</strong> {{ equipment.ip|default:"N/A" }}</p>
+                <p><strong>Serial Number:</strong> {{ equipment.serial_number|default:"N/A" }}</p>
+                <p><strong>Sala Técnica:</strong> {{ equipment.sala_tecnica|default:"N/A" }}</p>
+                <p><strong>Rack:</strong> {{ equipment.rack|default:"N/A" }}</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

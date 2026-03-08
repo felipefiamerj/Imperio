@@ -1,0 +1,107 @@
+{% extends "network/base.html" %}
+
+{% block title %}Painel de Chamados - ImpérioTech{% endblock %}
+
+{% block content %}
+<div class="container-fluid" style="background-color: #ffffff; padding: 2rem; border-radius: 12px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);">
+    
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 style="color: #2c3e50;"><i class="fa-solid fa-ticket me-2"></i> Painel de Chamados</h1>
+        <a href="{% url 'abrir_chamado' %}" class="btn btn-primary btn-lg">
+            <i class="fa-solid fa-plus me-2"></i> Abrir Novo Chamado
+        </a>
+    </div>
+
+    <form method="GET" action="{% url 'lista_chamados' %}" class="mb-4">
+        <div class="input-group">
+            <input type="text" name="q" class="form-control" 
+                   placeholder="Buscar por Título, ID Externo ou Solicitante..." 
+                   value="{{ query }}" 
+                   aria-label="Buscar Chamados">
+            <button class="btn btn-dark" type="submit">
+                <i class="fa-solid fa-search me-1"></i> Buscar
+            </button>
+        </div>
+    </form>
+
+    {% if query %}
+        <p class="text-muted small">Resultados para: <strong>"{{ query }}"</strong> ({{ chamados.count }} encontrado(s))</p>
+    {% endif %}
+
+    <div class="table-responsive">
+        <table class="table table-striped table-hover table-bordered align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th scope="col" style="width: 10%;">ID Externo</th>
+                    <th scope="col" style="width: 30%;">Título</th>
+                    <th scope="col" style="width: 15%;">Status</th>
+                    <th scope="col" style="width: 10%;">Prioridade</th>
+                    <th scope="col" style="width: 15%;">Solicitante</th>
+                    <th scope="col" style="width: 10%;">Abertura</th>
+                    <th scope="col" style="width: 10%;">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for chamado in chamados %}
+                <tr>
+                    <td>{{ chamado.id_chamado_externo|default:"N/A" }}</td>
+                    <td>
+                        <a href="{% url 'detalhe_chamado' chamado.id %}" class="text-decoration-none fw-bold">
+                            {{ chamado.titulo }}
+                        </a>
+                        <div class="text-muted small mt-1">Categoria: {{ chamado.get_categoria_display }}</div>
+                    </td>
+                    <td>
+                        <span class="badge 
+                            {% if chamado.status == 'aberto' %}bg-info
+                            {% elif chamado.status == 'em_atendimento' %}bg-warning text-dark
+                            {% elif chamado.status == 'pendente' %}bg-secondary
+                            {% elif chamado.status == 'resolvido' %}bg-success
+                            {% else %}bg-dark
+                            {% endif %}">
+                            {{ chamado.get_status_display }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge 
+                            {% if chamado.prioridade == 'P1' %}bg-danger
+                            {% elif chamado.prioridade == 'P2' %}bg-warning text-dark
+                            {% elif chamado.prioridade == 'P3' %}bg-primary
+                            {% else %}bg-light text-dark
+                            {% endif %}">
+                            {{ chamado.get_prioridade_display }}
+                        </span>
+                    </td>
+                    <td>{{ chamado.solicitante.username }}</td>
+                    <td>{{ chamado.data_abertura|date:"d/m/Y H:i" }}</td>
+                    <td>
+                        <a href="{% url 'detalhe_chamado' chamado.id %}" class="btn btn-sm btn-outline-dark">
+                            Ver
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center p-4">
+                        <i class="fa-solid fa-bell-slash fa-2x mb-2 text-muted"></i>
+                        <br>
+                        Nenhum chamado encontrado.
+                        {% if query %}
+                            Sua busca por **"{{ query }}"** não retornou resultados.
+                        {% else %}
+                            Clique em "Abrir Novo Chamado" para começar.
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<style>
+    .badge {
+        padding: 0.5em 0.75em;
+        font-size: 0.85em;
+    }
+</style>
+{% endblock %}

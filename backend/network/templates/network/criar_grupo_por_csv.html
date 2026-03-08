@@ -1,0 +1,22 @@
+<h3>Criar grupo a partir de CSV — {{ local.nome }}</h3>
+
+<form method="post">
+    {% csrf_token %}
+
+    <div class="mb-3">
+        <label class="form-label">Escolha o CSV</label>
+        <select name="csv_id" class="form-select" required>
+            {% for csv in csvs %}
+                <option value="{{ csv.id }}">
+                    {{ csv.nome_exibicao|default:csv.arquivo.name }}
+                </option>
+            {% empty %}
+                <option disabled>Nenhum CSV disponível</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <button type="submit" class="btn btn-success">
+        🚀 Criar grupo a partir do CSV
+    </button>
+</form>

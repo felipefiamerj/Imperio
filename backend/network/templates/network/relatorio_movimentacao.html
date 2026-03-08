@@ -1,0 +1,151 @@
+{% extends "network/base.html" %}
+
+{% block title %}Relatório de Movimentação - ImpérioTech{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="fa-solid fa-file-lines me-2"></i> Relatório de Movimentação de Estoque</h1>
+        <div class="d-flex gap-2">
+            <a href="{% url 'estoque_lista' %}" class="btn btn-outline-secondary btn-sm">
+                <i class="fa-solid fa-arrow-left me-1"></i> Voltar ao Estoque
+            </a>
+            <a href="{% url 'exportar_relatorio_csv' %}?{{ request.GET.urlencode }}" class="btn btn-success btn-sm">
+                <i class="fa-solid fa-file-csv me-1"></i> Exportar CSV
+            </a>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">Filtros</h5>
+        </div>
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-3">
+                    <label for="tipo_mov" class="form-label">Tipo de Movimentação</label>
+                    <select class="form-select" id="tipo_mov" name="tipo_mov">
+                        <option value="">Todos</option>
+                        {% for valor, texto in tipos_movimentacao %}
+                        <option value="{{ valor }}" {% if tipo_filtro == valor %}selected{% endif %}>
+                            {{ texto }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label for="data_inicio" class="form-label">Data Início</label>
+                    <input type="date" class="form-control" id="data_inicio" name="data_inicio" value="{{ data_inicio }}">
+                </div>
+                <div class="col-md-2">
+                    <label for="data_fim" class="form-label">Data Fim</label>
+                    <input type="date" class="form-control" id="data_fim" name="data_fim" value="{{ data_fim }}">
+                </div>
+                <div class="col-md-3">
+                    <label for="tecnico" class="form-label">Técnico</label>
+                    <select class="form-select" id="tecnico" name="tecnico">
+                        <option value="">Todos</option>
+                        {% for tecnico in tecnicos %}
+                        <option value="{{ tecnico.id }}" {% if tecnico_filtro|add:"0" == tecnico.id %}selected{% endif %}>
+                            {{ tecnico.username }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label for="equip_tipo" class="form-label">Tipo Equipamento</label>
+                    <select class="form-select" id="equip_tipo" name="equip_tipo">
+                        <option value="">Todos</option>
+                        {% for tipo in tipos_equipamento %}
+                        <option value="{{ tipo }}" {% if equipamento_tipo_filtro == tipo %}selected{% endif %}>
+                            {{ tipo|capfirst }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-12 d-flex justify-content-end gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa-solid fa-filter me-1"></i> Aplicar Filtros
+                    </button>
+                    <a href="{% url 'relatorio_movimentacao' %}" class="btn btn-secondary">
+                        <i class="fa-solid fa-rotate me-1"></i> Limpar
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Resultados -->
+    {% if movimentacoes %}
+        <div class="table-responsive">
+            <table class="table table-striped table-hover table-bordered">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Data</th>
+                        <th>Tipo</th>
+                        <th>Equipamento</th>
+                        <th>Modelo/Serial</th>
+                        <th>Status</th>
+                        <th>Técnico</th>
+                        <th>Chamado</th>
+                        <th>Localização</th>
+                        <th>Observações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for mov in movimentacoes %}
+                    <tr>
+                        <td>{{ mov.data_criacao|date:"d/m/Y H:i" }}</td>
+                        <td>
+                            <span class="badge 
+                                {% if mov.tipo == 'entrada' %}bg-success
+                                {% elif mov.tipo == 'saida' %}bg-danger
+                                {% else %}bg-warning text-dark
+                                {% endif %}">
+                                {{ mov.get_tipo_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <strong>{{ mov.equipamento_tipo|capfirst }}</strong><br>
+                            {{ mov.hostname|default:"N/A" }}
+                        </td>
+                        <td>
+                            {{ mov.modelo|default:"N/A" }}<br>
+                            <small class="text-muted">{{ mov.serial_number|default:"N/A" }}</small>
+                        </td>
+                        <td>
+                            <small class="text-muted">{{ mov.status_anterior|default:"—" }} →</small><br>
+                            <strong>{{ mov.status_novo }}</strong>
+                        </td>
+                        <td>{{ mov.tecnico.username }}</td>
+                        <td>
+                            {% if mov.chamado_relacionado %}
+                                <a href="{% url 'detalhe_chamado' mov.chamado_relacionado.id %}" class="text-decoration-none">
+                                    #{{ mov.chamado_relacionado.id }}
+                                </a>
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </td>
+                        <td>{{ mov.localizacao.nome|default:"N/A" }}</td>
+                        <td>{{ mov.observacoes|default:"N/A"|truncatewords:10 }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Paginação (opcional) -->
+        <div class="d-flex justify-content-between align-items-center mt-3">
+            <small class="text-muted">{{ movimentacoes.count }} movimentações encontradas</small>
+        </div>
+    {% else %}
+        <div class="text-center p-5">
+            <i class="fa-solid fa-file-circle-question fa-3x text-muted mb-3"></i>
+            <h4>Nenhuma movimentação encontrada</h4>
+            <p class="text-muted">Ajuste os filtros ou realize alguma movimentação de estoque.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

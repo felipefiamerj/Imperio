@@ -1,0 +1,264 @@
+{% extends "network/base.html" %}
+
+{% block title %}Dashboard de Chamados - ImpérioTech{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="mb-4">
+        <h1 class="text-white"><i class="fa-solid fa-chart-bar me-2"></i> Dashboard de Chamados</h1>
+        <p style="color: #a0b3d6;">Visão geral e em tempo real do status dos chamados.</p>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-6 col-lg-3">
+            <div class="card kpi-card">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Chamados Abertos</h5>
+                    <div class="display-4 fw-bold text-info">{{ chamados_abertos }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card kpi-card">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Em Atendimento</h5>
+                    <div class="display-4 fw-bold text-warning">{{ chamados_em_atendimento }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card kpi-card">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Pendentes</h5>
+                    <div class="display-4 fw-bold text-secondary">{{ chamados_pendentes }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card kpi-card">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Fechados Hoje</h5>
+                    <div class="display-4 fw-bold text-success">{{ chamados_fechados_hoje }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="card chart-card h-100">
+                <div class="card-header"><h4 class="mb-0"><i class="fa-solid fa-list-check me-2"></i> Por Categoria de Serviço</h4></div>
+                <div class="card-body"><canvas id="categoryBarChart"></canvas></div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card chart-card h-100">
+                <div class="card-header"><h4 class="mb-0"><i class="fa-solid fa-user-gear me-2"></i> Top 5 Técnicos</h4></div>
+                <div class="card-body"><canvas id="techPieChart"></canvas></div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card chart-card h-100">
+                <div class="card-header"><h4 class="mb-0">Distribuição de Status (Ativos)</h4></div>
+                <div class="card-body d-flex justify-content-center align-items-center"><canvas id="statusDoughnutChart"></canvas></div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card chart-card h-100">
+                <div class="card-header"><h4 class="mb-0">Chamados Fechados (Últimos 7 Dias)</h4></div>
+                <div class="card-body"><canvas id="closedBarChart"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card chart-card mt-4">
+        <div class="card-header"><h4 class="mb-0">Últimos Chamados Registrados</h4></div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <tbody>
+                    {% for chamado in ultimos_chamados %}
+                        <tr>
+                            <td><strong>{{ chamado.titulo }}</strong></td>
+                            <td>
+                                <span class="badge 
+                                    {% if chamado.status == 'aberto' %}bg-info text-dark
+                                    {% elif chamado.status == 'em_atendimento' %}bg-warning text-dark
+                                    {% elif chamado.status == 'pendente' %}bg-secondary
+                                    {% elif chamado.status == 'resolvido' or chamado.status == 'fechado' %}bg-success
+                                    {% else %}bg-dark{% endif %}">
+                                    {{ chamado.get_status_display }}
+                                </span>
+                            </td>
+                            <td class="text-muted"><small>{{ chamado.data_abertura|date:"d/m/Y H:i" }}</small></td>
+                            <td><a href="{% url 'detalhe_chamado' chamado.id %}" class="btn btn-sm btn-outline-light">Ver</a></td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center p-3">Nenhum chamado registrado ainda.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Estilos para integrar o dashboard ao tema ImpérioTech */
+    .kpi-card, .chart-card {
+        background: rgba(3, 8, 28, 0.5);
+        border: 1px solid #0ff3;
+        color: #e0e7ff;
+        backdrop-filter: blur(5px);
+    }
+    .kpi-card .card-title {
+        color: #a0b3d6;
+        font-family: 'Orbitron', sans-serif;
+        text-transform: uppercase;
+        font-size: 0.9em;
+    }
+    .card-header {
+        background: transparent;
+        border-bottom: 1px solid #0ff3;
+        font-family: 'Orbitron', sans-serif;
+    }
+    .table { color: #e0e7ff; }
+    .table-hover tbody tr:hover { background-color: rgba(0, 255, 255, 0.1); }
+</style>
+{% endblock %}
+
+
+{% block scripts %}
+{{ ultimos_chamados|json_script:"ultimos-chamados" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+{{ status_labels|json_script:"status-labels" }}
+{{ status_data|json_script:"status-data" }}
+{{ bar_chart_labels|json_script:"bar-labels" }}
+{{ bar_chart_data|json_script:"bar-data" }}
+{{ category_labels|json_script:"category-labels" }}
+{{ category_data|json_script:"category-data" }}
+{{ tech_labels|json_script:"tech-labels" }}
+{{ tech_data|json_script:"tech-data" }}
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // --- Configurações globais para os gráficos ---
+    Chart.defaults.color = '#e0e7ff';
+    Chart.defaults.borderColor = 'rgba(0, 255, 255, 0.2)';
+
+    function getChartData(elementId) {
+        const element = document.getElementById(elementId);
+        return element ? JSON.parse(element.textContent) : [];
+    }
+
+    const statusLabels = getChartData('status-labels');
+    const statusData = getChartData('status-data');
+    const barLabels = getChartData('bar-labels');
+    const barData = getChartData('bar-data');
+    const categoryLabels = getChartData('category-labels');
+    const categoryData = getChartData('category-data');
+    const techLabels = getChartData('tech-labels');
+    const techData = getChartData('tech-data');
+
+    function generateGradientColors(count) {
+        const colors = [];
+        const baseHue = 195; // Ciano
+        for (let i = 0; i < count; i++) {
+            const hue = (baseHue + (i * 45)) % 360;
+            colors.push(`hsla(${hue}, 80%, 60%, 0.7)`);
+        }
+        return colors;
+    }
+
+    // --- 1. Gráfico de Rosca (Status Ativos) ---
+    const doughnutCtx = document.getElementById('statusDoughnutChart');
+    if (doughnutCtx && statusData.length > 0) {
+        new Chart(doughnutCtx, {
+            type: 'doughnut',
+            data: {
+                labels: statusLabels,
+                datasets: [{
+                    data: statusData,
+                    backgroundColor: ['#00aaff', '#ffaa00', '#888899'],
+                    borderColor: 'rgba(3, 8, 28, 0.8)',
+                    borderWidth: 4
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } }
+        });
+    }
+
+    // --- 2. Gráfico de Barras (Categorias) ---
+    const categoryCtx = document.getElementById('categoryBarChart');
+    if (categoryCtx && categoryData.length > 0) {
+        new Chart(categoryCtx, {
+            type: 'bar',
+            data: {
+                labels: categoryLabels,
+                datasets: [{
+                    label: 'Total de Chamados',
+                    data: categoryData,
+                    backgroundColor: generateGradientColors(categoryLabels.length),
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { beginAtZero: true, ticks: { stepSize: 1 } },
+                },
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+
+    // --- 3. Gráfico de Pizza (Técnicos) ---
+    const techCtx = document.getElementById('techPieChart');
+    if (techCtx && techData.length > 0) {
+        new Chart(techCtx, {
+            type: 'pie',
+            data: {
+                labels: techLabels,
+                datasets: [{
+                    data: techData,
+                    backgroundColor: generateGradientColors(techLabels.length),
+                    borderColor: 'rgba(3, 8, 28, 0.8)',
+                    borderWidth: 2
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } }
+        });
+    }
+
+    // --- 4. Gráfico de Barras (7 Dias) ---
+    const barCtx = document.getElementById('closedBarChart');
+    if (barCtx && barData.some(d => d > 0)) {
+        new Chart(barCtx, {
+            type: 'line', // Alterado para 'line' para um visual mais moderno
+            data: {
+                labels: barLabels,
+                datasets: [{
+                    label: 'Chamados Fechados',
+                    data: barData,
+                    backgroundColor: 'rgba(0, 255, 255, 0.2)',
+                    borderColor: 'rgba(0, 255, 255, 1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4 // Curva suave
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } },
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

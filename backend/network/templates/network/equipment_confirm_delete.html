@@ -1,0 +1,32 @@
+{% extends "network/base.html" %}
+
+{% block title %}Excluir {{ model_name }} - ImpérioTech{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="card text-center">
+        <div class="card-header bg-danger text-white">
+            <h4>Confirmar Exclusão</h4>
+        </div>
+        <div class="card-body">
+            <p class="lead">Tem certeza que deseja excluir este(a) <strong>{{ model_name }}</strong>?</p>
+            <p><strong>Localização:</strong> {{ location_name }}</p>
+            {% if equipment.hostname %}
+                <p><strong>Hostname:</strong> {{ equipment.hostname }}</p>
+            {% elif equipment.name %}
+                <p><strong>Nome:</strong> {{ equipment.name }}</p>
+            {% endif %}
+            
+            <form method="post" class="mt-4">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger me-2">
+                    <i class="fa fa-trash me-2"></i>Sim, excluir
+                </button>
+                <a href="javascript:history.back()" class="btn btn-secondary">
+                    <i class="fa fa-times me-2"></i>Cancelar
+                </a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

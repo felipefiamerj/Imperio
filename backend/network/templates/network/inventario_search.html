@@ -1,0 +1,168 @@
+{% extends "network/base.html" %}
+
+{% block title %}Busca Avançada de Inventário - ImpérioTech{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="mb-4"><i class="fa-solid fa-search-location me-2"></i> Busca Avançada de Inventário</h1>
+
+    <div class="card mb-4" id="search-filters">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-5">
+                    <label for="search-query" class="form-label">Palavra-chave</label>
+                    <input type="text" id="search-query" class="form-control" placeholder="Hostname, IP, Serial, Modelo...">
+                </div>
+                <div class="col-md-3">
+                    <label for="search-location" class="form-label">Site (Localização)</label>
+                    <select id="search-location" class="form-select">
+                        <option value="">Todos os Sites</option>
+                        {% for loc in locations %}
+                        <option value="{{ loc.id }}">{{ loc.nome }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="search-type" class="form-label">Tipo de Equipamento</label>
+                    <select id="search-type" class="form-select">
+                        <option value="">Todos os Tipos</option>
+                        {% for type in equipment_types %}
+                        <option value="{{ type }}">{{ type|capfirst }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-1">
+                     <button id="clear-filters" class="btn btn-secondary w-100" title="Limpar Filtros"><i class="fa-solid fa-times"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="results-container">
+        <div id="loading-spinner" style="display: none;" class="text-center p-5">
+            <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+                <span class="visually-hidden">Buscando...</span>
+            </div>
+            <p class="mt-2">Buscando na rede...</p>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover table-striped">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Hostname / Nome</th>
+                        <th>Modelo</th>
+                        <th>IP</th>
+                        <th>Serial Number</th>
+                        <th>Site</th>
+                        <th>Tipo</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="results-tbody">
+                    </tbody>
+            </table>
+        </div>
+        
+        <div id="no-results-message" class="text-center p-5" style="display: none;">
+            <i class="fa-solid fa-box-open fa-3x text-muted mb-3"></i>
+            <h4>Nenhum equipamento encontrado</h4>
+            <p class="text-muted">Tente ajustar os filtros da sua busca.</p>
+        </div>
+
+        <div id="initial-message" class="text-center p-5">
+            <i class="fa-solid fa-searchengin fa-3x text-primary mb-3"></i>
+            <h4>Pronto para buscar</h4>
+            <p class="text-muted">Utilize os filtros acima para encontrar equipamentos no inventário.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const queryInput = document.getElementById('search-query');
+    const locationSelect = document.getElementById('search-location');
+    const typeSelect = document.getElementById('search-type');
+    const clearButton = document.getElementById('clear-filters');
+    
+    const resultsTbody = document.getElementById('results-tbody');
+    const loadingSpinner = document.getElementById('loading-spinner');
+    const noResultsMessage = document.getElementById('no-results-message');
+    const initialMessage = document.getElementById('initial-message');
+
+    let debounceTimer;
+
+    function performSearch() {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+            const query = queryInput.value;
+            const locationId = locationSelect.value;
+            const type = typeSelect.value;
+
+            // Mostra o spinner e esconde as mensagens
+            loadingSpinner.style.display = 'block';
+            resultsTbody.innerHTML = '';
+            noResultsMessage.style.display = 'none';
+            initialMessage.style.display = 'none';
+
+            const url = `{% url 'inventario_search' %}?q=${encodeURIComponent(query)}&location=${encodeURIComponent(locationId)}&type=${encodeURIComponent(type)}`;
+
+            fetch(url, {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            })
+            .then(response => response.json())
+            .then(data => {
+                loadingSpinner.style.display = 'none';
+                const results = data.results;
+
+                if (results.length === 0) {
+                    noResultsMessage.style.display = 'block';
+                } else {
+                    results.forEach(item => {
+                        const row = `
+                            <tr>
+                                <td>${item.hostname || 'N/A'}</td>
+                                <td>${item.modelo || 'N/A'}</td>
+                                <td>${item.ip || 'N/A'}</td>
+                                <td>${item.serial_number || 'N/A'}</td>
+                                <td>${item.localizacao ? item.localizacao.nome : 'N/A'}</td>
+                                <td><span class="badge bg-secondary">${item.type}</span></td>
+                                <td>
+                                    <a href="${item.detail_url}" class="btn btn-sm btn-outline-primary">Ver Detalhes</a>
+                                </td>
+                            </tr>
+                        `;
+                        resultsTbody.innerHTML += row;
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Erro na busca:', error);
+                loadingSpinner.style.display = 'none';
+                noResultsMessage.innerHTML = '<h4>Ocorreu um erro ao buscar. Tente novamente.</h4>';
+                noResultsMessage.style.display = 'block';
+            });
+        }, 300); // 300ms de debounce para não sobrecarregar o servidor
+    }
+
+    function clearFilters() {
+        queryInput.value = '';
+        locationSelect.value = '';
+        typeSelect.value = '';
+        resultsTbody.innerHTML = '';
+        noResultsMessage.style.display = 'none';
+        initialMessage.style.display = 'block';
+    }
+
+    // Adiciona os gatilhos para a busca
+    queryInput.addEventListener('keyup', performSearch);
+    locationSelect.addEventListener('change', performSearch);
+    typeSelect.addEventListener('change', performSearch);
+    clearButton.addEventListener('click', clearFilters);
+});
+</script>
+{% endblock %}

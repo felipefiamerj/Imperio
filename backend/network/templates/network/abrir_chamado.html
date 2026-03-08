@@ -1,0 +1,31 @@
+{% extends "network/base.html" %}
+
+{% block title %}Abrir Novo Chamado - ImpérioTech{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 900px;">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title text-center mb-0">Registrar Novo Chamado</h2>
+        </div>
+        <div class="card-body">
+            <form method="POST">
+                {% csrf_token %}
+                <fieldset class="form-group">
+                    <!-- O Django irá renderizar os campos do ChamadoForm aqui -->
+                    {{ form.as_p }}
+                </fieldset>
+                <div class="form-group text-center mt-4">
+                    <button class="btn btn-primary btn-lg" type="submit">
+                        <i class="fa-solid fa-plus me-2"></i>Abrir Chamado
+                    </button>
+                    <a href="{% url 'lista_chamados' %}" class="btn btn-secondary btn-lg ms-2">
+                        <i class="fa-solid fa-times me-2"></i>Cancelar
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
